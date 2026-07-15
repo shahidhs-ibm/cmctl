@@ -56,13 +56,3 @@ release: | $(NEEDS_CRANE) $(bin_dir)/scratch
 
 	@echo "Release complete!"
 
-.PHONY: docker-build
-## Build the Docker image using Dockerfile.ubi9
-## @category [shared] Build
-docker-build:
-	$(DOCKER) build \
-		-f Dockerfile.ubi9 \
-		--build-arg TARGETARCH=$(HOST_ARCH) \
-		--build-arg TARGETOS=$(HOST_OS) \
-		-t us.icr.io/$(REGISTRY_NAMESPACE)/$(REGISTRY_IMAGE):$(REGISTRY_IMAGE_TAG_SHORT) \
-		.

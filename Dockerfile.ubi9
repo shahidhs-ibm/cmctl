@@ -1,0 +1,42 @@
+# Stage 1: Build the binary
+FROM registry.access.redhat.com/ubi9/ubi:9.8-1782841664 AS builder
+
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
+ARG GO_VERSION=1.26.5
+
+RUN echo "Building the cmctl binary..."
+
+WORKDIR /workspace
+
+# Install build dependencies in a single layer
+RUN dnf update -y --allowerasing && \
+    dnf install -y --allowerasing make bash git jq coreutils wget
+
+# Install Go 1.26.5
+RUN wget -q https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz && \
+    tar -C /usr/local -xzf go${GO_VERSION}.linux-amd64.tar.gz && \
+    rm go${GO_VERSION}.linux-amd64.tar.gz
+
+# Set Go environment variables
+ENV PATH="/usr/local/go/bin:${PATH}"
+ENV GOPATH="/go"
+ENV GOCACHE="/go/cache"
+
+# Copy the full source
+COPY . .
+
+# Build the cainjector binary for amd64
+RUN make _bin/bin/cmctl
+
+
+# Stage 2: Build minimal image
+FROM registry.access.redhat.com/ubi9/ubi-minimal:9.8-1782797275
+
+WORKDIR /
+
+# Copy binary from builder
+COPY --from=builder /workspace/_bin/bin/cmctl /usr/local/bin/cmctl
+
+ENTRYPOINT ["/usr/local/bin/cmctl"]
+
